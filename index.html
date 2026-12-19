@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Saffron — your AI cooking coach</title>
+<meta name="theme-color" content="#d94f2b">
+<meta name="description" content="Cook along confidently: ingredient matching, step-by-step guidance, timers and mid-cook photo checks.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Saffron">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><span class="logo">🍳</span><div><strong>Saffron</strong><small>cook along, confidently</small></div></div>
+  <nav>
+    <a href="#ingredients">Ingredients</a><a href="#questions">Questions</a><a href="#recipes">Recipes</a>
+    <button id="installBtn" class="ghost hidden">📲 Install app</button>
+    <button id="apiBtn" class="ghost">API key</button>
+  </nav>
+</header>
+
+<main>
+  <section class="hero">
+    <div>
+      <h1>Not sure what to cook?<br>Start with what you have.</h1>
+      <p>Tell Saffron your ingredients, answer a few quick questions, and it suggests meals, shows you where everything lives, walks you through each step — and checks your photo mid-cook.</p>
+      <div class="hero-actions">
+        <a class="cta" href="#ingredients">Start cooking</a>
+        <button id="tourIntro" class="secondary">▶ Watch how it works (20s tour)</button>
+        <button id="installBtnHero" class="secondary hidden">📲 Install on this phone</button>
+      </div>
+      <p id="installHint" class="note hidden">On iPhone: tap <strong>Share</strong> in Safari → <strong>Add to Home Screen</strong>. On Android: use <strong>Install app</strong> above (or your browser menu → Install app).</p>
+      <p class="note">Works fully without any paid API key. An API key is only needed later if you want live AI photo-recognition — see “API key” below.</p>
+    </div>
+    <div class="hero-card" aria-hidden="true">
+      <div class="plate">🥘</div>
+      <div class="hero-card-row"><span>Mystery ingredients</span><strong id="heroCount">0 picked</strong></div>
+      <div class="hero-card-row"><span>Recipes matched</span><strong id="heroRecipes">—</strong></div>
+      <div class="hero-card-row"><span>Next step</span><strong id="heroStep">Add ingredients ↓</strong></div>
+    </div>
+  </section>
+
+  <section id="ingredients" class="panel">
+    <div class="panel-head"><span class="step-no">1</span><div><h2>What have you got?</h2><p>Type an ingredient and press Enter, tap the fridge staples, or upload a photo of your counter.</p></div></div>
+    <div class="add-row">
+      <input id="ingInput" type="text" placeholder="e.g. onion, tomato, paneer, rice…" autocomplete="off">
+      <button id="addIng" class="cta small">Add</button>
+      <label class="upload">📷 Photo of ingredients
+        <input id="ingPhoto" type="file" accept="image/*" capture="environment" hidden>
+      </label>
+    </div>
+    <div id="photoPreview" class="photo-preview hidden"><img id="ingPhotoImg" alt="Your ingredient photo"><div><strong>Got your photo ✓</strong><p id="photoName">Now tap anything you can see in it below — or list it in words. Photos stay on your device.</p></div></div>
+    <div class="quick"><span>Mind-meld fridge:</span><div id="quickChips"></div></div>
+    <div id="chips" class="chips"><p class="empty" id="emptyChips">No ingredients yet — add your first one above.</p></div>
+  </section>
+
+  <section id="questions" class="panel">
+    <div class="panel-head"><span class="step-no">2</span><div><h2>A few quick questions</h2><p>Saffron asks these so it doesn't suggest something you can't — or won't — cook.</p></div></div>
+    <form id="qForm">
+      <fieldset><legend>Who's eating?</legend><div class="choices" data-key="servings">
+        <label><input type="radio" name="servings" value="1">Just me</label>
+        <label><input type="radio" name="servings" value="2" checked>2 people</label>
+        <label><input type="radio" name="servings" value="4">4 people</label>
+        <label><input type="radio" name="servings" value="6">6 people</label>
+      </div></fieldset>
+      <fieldset><legend>How much time?</legend><div class="choices" data-key="time">
+        <label><input type="radio" name="time" value="20">Under 20 min</label>
+        <label><input type="radio" name="time" value="40" checked>About 40 min</label>
+        <label><input type="radio" name="time" value="999">No hurry</label>
+      </div></fieldset>
+      <fieldset><legend>Spice level?</legend><div class="choices" data-key="spice">
+        <label><input type="radio" name="spice" value="mild" checked>Mild</label>
+        <label><input type="radio" name="spice" value="medium">Medium</label>
+        <label><input type="radio" name="spice" value="hot">Hot 🌶</label>
+      </div></fieldset>
+      <fieldset><legend>Diet</legend><div class="choices" data-key="diet">
+        <label><input type="radio" name="diet" value="any" checked>Everything</label>
+        <label><input type="radio" name="diet" value="veg">Vegetarian</label>
+        <label><input type="radio" name="diet" value="vegan">Vegan</label>
+      </div></fieldset>
+      <fieldset><legend>Missing an ingredient?</legend><div class="choices" data-key="flex">
+        <label><input type="radio" name="flex" value="strict">Only make what I have</label>
+        <label><input type="radio" name="flex" value="flex" checked>Suggest swaps</label>
+      </div></fieldset>
+    </form>
+  </section>
+
+  <section id="recipes" class="panel">
+    <div class="panel-head"><span class="step-no">3</span><div><h2>Your suggestions</h2><p id="recipeHint">Add ingredients above and Saffron will match recipes to them.</p></div></div>
+    <div id="recipeGrid" class="grid"></div>
+  </section>
+
+  <section id="cookPanel" class="panel hidden">
+    <div class="panel-head"><span class="step-no">4</span><div><h2 id="cookTitle">Cook along</h2><p id="cookSub"></p></div></div>
+    <div class="cook-layout">
+      <div class="cook-main">
+        <div class="progress"><div id="progressBar"></div></div>
+        <p id="stepCount" class="step-count"></p>
+        <h3 id="currentStepTitle"></h3>
+        <p id="currentStepBody"></p>
+        <div id="currentStepWhere" class="where"></div>
+        <div class="timer-row">
+          <strong id="timerDisplay">00:00</strong>
+          <button id="timerBtn" class="secondary small">Start timer for this step</button>
+          <span id="timerHint"></span>
+        </div>
+        <div class="cook-nav">
+          <button id="prevStep" class="secondary">← Previous</button>
+          <button id="playTour" class="secondary">▶ Play step tour</button>
+          <button id="nextStep" class="cta small">Next step →</button>
+        </div>
+      </div>
+      <aside class="side-col">
+        <div class="mini-card"><h4>Where things are</h4><ul id="whereList"></ul></div>
+        <div class="mini-card check">
+          <h4>Mid-cook check 📸</h4>
+          <p>Not sure “is this much enough?” Upload a photo and ask.</p>
+          <label class="upload block">Upload photo<input id="checkPhoto" type="file" accept="image/*" capture="environment" hidden></label>
+          <img id="checkImg" class="hidden" alt="Your cooking progress photo">
+          <input id="checkQ" type="text" placeholder="e.g. Is this much garlic enough?">
+          <button id="checkBtn" class="cta small block">Check my photo</button>
+          <div id="checkAnswer" class="answer hidden"></div>
+        </div>
+      </aside>
+    </div>
+    <details class="all-steps"><summary>All steps</summary><ol id="allSteps"></ol></details>
+  </section>
+
+  <section class="panel api-panel" id="apiPanel">
+    <h2>About that API key 🔑</h2>
+    <p>An <strong>API key</strong> is a private passcode that lets an app talk to an AI service (for things like recognising ingredients in a photo or generating a real video). Services such as Gemini or OpenAI give you one from their developer console, and paid video generation needs billing enabled.</p>
+    <p><strong>You don't need one for this app.</strong> Recipes, amounts, tours and step guidance are built in, and your photos never leave your device. If you later connect a vision AI, paste its key here — it's stored only in this browser.</p>
+    <div class="add-row"><input id="apiKey" type="password" placeholder="Optional: paste your own AI API key"><button id="saveKey" class="secondary small">Save on this device</button><span id="keyMsg" class="hint"></span></div>
+  </section>
+</main>
+
+<footer>Made for home cooks · Photos are processed on your device and never uploaded by this build.</footer>
+
+<div id="tourModal" class="modal hidden" role="dialog" aria-label="Video tour">
+  <div class="modal-card">
+    <button id="closeTour" class="close">✕ Close tour</button>
+    <div id="tourStage"><div id="tourEmoji">🧺</div><h3 id="tourTitle"></h3><p id="tourBody"></p></div>
+    <div class="progress"><div id="tourBar"></div></div>
+    <div class="cook-nav"><button id="tourPrev" class="secondary">← Back</button><span id="tourCount"></span><button id="tourNext" class="cta small">Next →</button></div>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
