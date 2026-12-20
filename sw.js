@@ -1,4 +1,4 @@
-const CACHE = "saffron-v1";
+const CACHE = "saffron-v6";
 const ASSETS = [
   "./",
   "./index.html",

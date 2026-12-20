@@ -19,9 +19,8 @@
 <header class="topbar">
   <div class="brand"><span class="logo">🍳</span><div><strong>Saffron</strong><small>cook along, confidently</small></div></div>
   <nav>
-    <a href="#ingredients">Ingredients</a><a href="#questions">Questions</a><a href="#recipes">Recipes</a>
+    <a href="#ingredients">Ingredients</a><a href="#recipes">Recipes</a><a href="#pantry">Pantry</a><a href="#plan">Meal plan</a><a href="#kitchen">My kitchen</a>
     <button id="installBtn" class="ghost hidden">📲 Install app</button>
-    <button id="apiBtn" class="ghost">API key</button>
   </nav>
 </header>
 
@@ -36,7 +35,6 @@
         <button id="installBtnHero" class="secondary hidden">📲 Install on this phone</button>
       </div>
       <p id="installHint" class="note hidden">On iPhone: tap <strong>Share</strong> in Safari → <strong>Add to Home Screen</strong>. On Android: use <strong>Install app</strong> above (or your browser menu → Install app).</p>
-      <p class="note">Works fully without any paid API key. An API key is only needed later if you want live AI photo-recognition — see “API key” below.</p>
     </div>
     <div class="hero-card" aria-hidden="true">
       <div class="plate">🥘</div>
@@ -47,17 +45,27 @@
   </section>
 
   <section id="ingredients" class="panel">
-    <div class="panel-head"><span class="step-no">1</span><div><h2>What have you got?</h2><p>Type an ingredient and press Enter, tap the fridge staples, or upload a photo of your counter.</p></div></div>
+    <div class="panel-head"><span class="step-no">1</span><div><h2>What have you got?</h2><p>Type an ingredient and press Enter, tap the fridge staples, speak it, or upload a photo of your counter.</p></div></div>
     <div class="add-row">
       <input id="ingInput" type="text" placeholder="e.g. onion, tomato, paneer, rice…" autocomplete="off">
       <button id="addIng" class="cta small">Add</button>
+      <button id="voiceIng" class="secondary small hidden" type="button" aria-label="Add ingredients by voice">🎤 Speak</button>
       <label class="upload">📷 Photo of ingredients
         <input id="ingPhoto" type="file" accept="image/*" capture="environment" hidden>
       </label>
     </div>
-    <div id="photoPreview" class="photo-preview hidden"><img id="ingPhotoImg" alt="Your ingredient photo"><div><strong>Got your photo ✓</strong><p id="photoName">Now tap anything you can see in it below — or list it in words. Photos stay on your device.</p></div></div>
+    <div id="photoPreview" class="photo-preview hidden">
+      <img id="ingPhotoImg" alt="Your ingredient photo">
+      <div>
+        <strong>Got your photo ✓</strong>
+        <p id="photoName">Photos stay on your device.</p>
+        <button id="detectBtn" class="cta small" type="button">🔎 Detect ingredients from photo</button>
+        <span id="detectMsg" class="hint"></span>
+      </div>
+    </div>
     <div class="quick"><span>Mind-meld fridge:</span><div id="quickChips"></div></div>
     <div id="chips" class="chips"><p class="empty" id="emptyChips">No ingredients yet — add your first one above.</p></div>
+    <div class="pantry-actions"><button id="savePickedBtn" class="secondary small" type="button">Save these to my pantry</button></div>
   </section>
 
   <section id="questions" class="panel">
@@ -88,12 +96,30 @@
         <label><input type="radio" name="flex" value="strict">Only make what I have</label>
         <label><input type="radio" name="flex" value="flex" checked>Suggest swaps</label>
       </div></fieldset>
+      <fieldset><legend>Your cooking comfort</legend><div class="choices" data-key="level">
+        <label><input type="radio" name="level" value="1">New to cooking</label>
+        <label><input type="radio" name="level" value="2" checked>I cook sometimes</label>
+        <label><input type="radio" name="level" value="3">Confident cook</label>
+      </div></fieldset>
+      <fieldset class="wide"><legend>Which state are you in? (India)</legend>
+        <div class="add-row">
+          <select name="state" id="stateSel" aria-label="Your state" style="flex:1;min-width:200px"></select>
+        </div>
+        <p id="stateCuisine" class="hint">Pick your state and Saffron will highlight your state's cuisine.</p>
+      </fieldset>
     </form>
   </section>
 
   <section id="recipes" class="panel">
     <div class="panel-head"><span class="step-no">3</span><div><h2>Your suggestions</h2><p id="recipeHint">Add ingredients above and Saffron will match recipes to them.</p></div></div>
+    <div class="tag-row" id="tagFilters" role="group" aria-label="Filter recipes"></div>
     <div id="recipeGrid" class="grid"></div>
+  </section>
+
+  <section id="shoppingPanel" class="panel">
+    <div class="panel-head"><span class="step-no">🛒</span><div><h2>Shopping list</h2><p id="shopHint">Missing items you add from recipes collect here.</p></div></div>
+    <div id="shopList" class="shop-list"></div>
+    <div class="cook-nav" id="shopActions"></div>
   </section>
 
   <section id="cookPanel" class="panel hidden">
@@ -101,19 +127,42 @@
     <div class="cook-layout">
       <div class="cook-main">
         <div class="progress"><div id="progressBar"></div></div>
+        <div id="stepArt" class="step-art" aria-hidden="true"></div>
         <p id="stepCount" class="step-count"></p>
         <h3 id="currentStepTitle"></h3>
         <p id="currentStepBody"></p>
+        <div id="skillTip" class="skill-tip hidden"></div>
         <div id="currentStepWhere" class="where"></div>
+        <div class="servings-row">
+          <span>Amounts for</span>
+          <button id="srvMinus" class="round" type="button" aria-label="Fewer servings">−</button>
+          <strong id="srvCount">2</strong>
+          <button id="srvPlus" class="round" type="button" aria-label="More servings">+</button>
+          <span>serving(s)</span>
+          <span id="srvNote" class="hint"></span>
+        </div>
         <div class="timer-row">
           <strong id="timerDisplay">00:00</strong>
           <button id="timerBtn" class="secondary small">Start timer for this step</button>
-          <span id="timerHint"></span>
+          <button id="timerPlus" class="secondary small hidden" type="button">+1 min</button>
+          <span id="timerHint" class="hint"></span>
         </div>
+        <div id="timerList" class="timer-list"></div>
         <div class="cook-nav">
           <button id="prevStep" class="secondary">← Previous</button>
+          <button id="readStep" class="secondary hidden" type="button">🔊 Read step</button>
+          <button id="voiceCmd" class="secondary hidden" type="button">🎙 Hands-free</button>
+          <button id="keepAwake" class="secondary hidden" type="button" aria-pressed="false">💡 Keep screen on</button>
           <button id="playTour" class="secondary">▶ Play step tour</button>
           <button id="nextStep" class="cta small">Next step →</button>
+        </div>
+        <div id="finishBox" class="finish-box hidden">
+          <h3>Plate it up! 🎉</h3>
+          <p id="finishText"></p>
+          <p><strong>How did it turn out?</strong></p>
+          <div id="stars" class="stars" role="group" aria-label="Rate this recipe"></div>
+          <button id="finishSave" class="cta small" type="button">Save to my history</button>
+          <span id="finishMsg" class="hint"></span>
         </div>
       </div>
       <aside class="side-col">
@@ -125,6 +174,7 @@
           <img id="checkImg" class="hidden" alt="Your cooking progress photo">
           <input id="checkQ" type="text" placeholder="e.g. Is this much garlic enough?">
           <button id="checkBtn" class="cta small block">Check my photo</button>
+          <p id="aiStatus" class="hint"></p>
           <div id="checkAnswer" class="answer hidden"></div>
         </div>
       </aside>
@@ -132,15 +182,122 @@
     <details class="all-steps"><summary>All steps</summary><ol id="allSteps"></ol></details>
   </section>
 
-  <section class="panel api-panel" id="apiPanel">
-    <h2>About that API key 🔑</h2>
-    <p>An <strong>API key</strong> is a private passcode that lets an app talk to an AI service (for things like recognising ingredients in a photo or generating a real video). Services such as Gemini or OpenAI give you one from their developer console, and paid video generation needs billing enabled.</p>
-    <p><strong>You don't need one for this app.</strong> Recipes, amounts, tours and step guidance are built in, and your photos never leave your device. If you later connect a vision AI, paste its key here — it's stored only in this browser.</p>
-    <div class="add-row"><input id="apiKey" type="password" placeholder="Optional: paste your own AI API key"><button id="saveKey" class="secondary small">Save on this device</button><span id="keyMsg" class="hint"></span></div>
+  <section id="orderPanel" class="panel">
+    <div class="panel-head"><span class="step-no">🛵</span><div><h2>Cook it or order it</h2><p id="orderHint">Open a recipe and Saffron lists what's missing with quantities for your servings, and can look up nearby restaurants from OpenStreetMap.</p></div></div>
+    <div class="order-grid">
+      <div class="mini-card">
+        <h4>🛒 Order the missing ingredients</h4>
+        <p class="hint">Quantities are scaled to your servings. Brands listed are common examples only — Saffron can't see live Blinkit prices, stock or city availability.</p>
+        <ul id="orderList" class="order-list"></ul>
+        <div class="cook-nav">
+          <button id="orderCopy" class="cta small" type="button">📋 Copy list for Blinkit</button>
+          <a class="secondary small btn-link" href="https://blinkit.com/" target="_blank" rel="noopener">Open Blinkit</a>
+        </div>
+      </div>
+      <div class="mini-card">
+        <h4>📍 Eat out instead</h4>
+        <p class="hint">Uses your location and OpenStreetMap open data to list nearby restaurants. Reviews and menus aren't in open data, so each result links to Swiggy/Zomato search for you to check there.</p>
+        <div class="cook-nav">
+          <button id="nearBtn" class="cta small" type="button">📍 Find restaurants near me</button>
+          <a class="secondary small btn-link" href="https://www.swiggy.com/" target="_blank" rel="noopener">Swiggy</a>
+          <a class="secondary small btn-link" href="https://www.zomato.com/" target="_blank" rel="noopener">Zomato</a>
+          <a id="osmLink" class="secondary small btn-link" href="https://www.openstreetmap.org" target="_blank" rel="noopener">OpenStreetMap</a>
+        </div>
+        <div id="nearList" class="near-list"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="pantry" class="panel">
+    <div class="panel-head"><span class="step-no">🥫</span><div><h2>My pantry</h2><p>Save what's in your kitchen once. Saffron remembers it and flags fresh items to use first.</p></div></div>
+    <div class="add-row">
+      <input id="pantryInput" type="text" placeholder="e.g. spinach, milk, eggs…" autocomplete="off">
+      <select id="pantryCat" aria-label="Category">
+        <option value="Produce">Produce</option>
+        <option value="Dairy">Dairy</option>
+        <option value="Meat/Fish">Meat / Fish</option>
+        <option value="Bakery">Bread / Bakery</option>
+        <option value="Pantry">Pantry / Staples</option>
+        <option value="Other">Other</option>
+      </select>
+      <button id="pantryAdd" class="cta small" type="button">Add to pantry</button>
+      <button id="pantryCook" class="secondary small" type="button">Cook from my pantry</button>
+    </div>
+    <div id="pantryList" class="pantry-list"></div>
+  </section>
+
+  <section id="plan" class="panel">
+    <div class="panel-head"><span class="step-no">🗓</span><div><h2>Weekly meal plan</h2><p id="planHint">Seven days of dinners picked from your pantry and ingredients.</p></div></div>
+    <div class="cook-nav"><button id="planMake" class="cta small" type="button">Suggest my week</button><button id="planShuffle" class="secondary small" type="button">🔀 Shuffle</button><button id="planShop" class="secondary small" type="button">Add all missing to shopping list</button></div>
+    <div id="planGrid" class="plan-grid"></div>
+  </section>
+
+  <section id="kitchen" class="panel">
+    <div class="panel-head"><span class="step-no">💛</span><div><h2>My kitchen</h2><p>Your favourites and recently cooked dishes.</p></div></div>
+    <div class="kitchen-grid">
+      <div class="mini-card"><h4>Favourites</h4><div id="favList"></div></div>
+      <div class="mini-card"><h4>Recently cooked</h4><div id="historyList"></div></div>
+    </div>
+  </section>
+
+  <section id="explore" class="panel">
+    <div class="panel-head"><span class="step-no">🧭</span><div><h2>Explore similar services</h2><p>Other cooking and pantry apps worth a look — open-source projects on GitHub, commercial apps, India-first options and Reddit threads. Saffron doesn't copy their data; every link opens the service's own site or app store page.</p></div></div>
+    <div id="exploreList" class="explore-list"></div>
+    <p class="hint">Gathered from GitHub and Reddit in December 2026. Features, licences and pricing change — check each service's own page.</p>
+  </section>
+
+  <section id="library" class="panel">
+    <div class="panel-head"><span class="step-no">📚</span><div><h2>Cuisine library &amp; open sources</h2><p>Browse recipe tags by state and cuisine, and see openly licensed places to learn more.</p></div></div>
+    <div id="libState" class="mini-card"></div>
+    <h3>Recipe tag index</h3>
+    <div id="libIndex" class="lib-index"></div>
+    <h3>Openly licensed sources</h3>
+    <p class="hint">Saffron's built-in recipe cards are short original write-ups made for this app — it does not copy text or videos from copyrighted cookbooks or channels. The sources below hold open or public-domain material; each individual item has its own licence, so check before reusing.</p>
+    <ul id="libSources" class="lib-sources"></ul>
+    <h3>Add recipes you have rights to (JSON)</h3>
+    <p class="hint">Paste your own recipe notes or openly licensed recipes. Imported recipes stay on this device and appear in suggestions and the index with their credit shown.</p>
+    <textarea id="libJson" rows="4" aria-label="Recipes JSON" placeholder='[{"name":"My dish","emoji":"🍛","time":25,"veg":true,"spice":"mild","level":1,"states":["Maharashtra"],"tags":["budget"],"need":["rice","dal / lentils"],"steps":[["Boil","Boil the dal until soft."]],"source":{"title":"My family notebook","license":"Personal use"}}]'></textarea>
+    <div class="add-row"><button id="libImport" class="cta small" type="button">Add these recipes</button><button id="libClear" class="secondary small hidden" type="button">Remove my added recipes</button><span id="libMsg" class="hint"></span></div>
   </section>
 </main>
 
 <footer>Made for home cooks · Photos are processed on your device and never uploaded by this build.</footer>
+
+<button id="guardBtn" class="guard-fab" type="button" aria-label="Open Saffron helper — check app health and fix problems" aria-expanded="false" title="Saffron helper — app health &amp; fixes">🛠<span id="guardBadge" class="guard-badge hidden"></span></button>
+
+<aside id="guardPanel" class="guard-panel hidden" role="dialog" aria-label="Saffron helper">
+  <div class="guard-head">
+    <div><h3>🛠 Saffron helper</h3><p class="hint">Watches for runtime problems, explains them in plain words, and offers one-tap fixes.</p></div>
+    <button id="guardClose" class="close" type="button" aria-label="Close helper">✕</button>
+  </div>
+  <div class="guard-section">
+    <h4>App health</h4>
+    <ul id="guardDiag" class="guard-diag"></ul>
+    <button id="guardRecheck" class="secondary small" type="button">Re-check health</button>
+  </div>
+  <div class="guard-section">
+    <h4>Recent problems</h4>
+    <ul id="guardLog" class="guard-log"></ul>
+  </div>
+  <div class="guard-section">
+    <h4>One-tap fixes</h4>
+    <div class="guard-fixes">
+      <button id="fixReload" class="secondary small" type="button">🔄 Reload the app</button>
+      <button id="fixTimers" class="secondary small" type="button">⏱ Clear timers</button>
+      <button id="fixRetry" class="secondary small" type="button">🌐 Retry after reconnecting</button>
+      <button id="fixReset" class="secondary small danger" type="button">🧹 Reset saved data</button>
+    </div>
+    <p id="guardFixMsg" class="hint" role="status"></p>
+  </div>
+  <div class="guard-section">
+    <h4>Ask the helper</h4>
+    <p class="hint">Describe what's wrong, e.g. “voice not working”, “location failed”, “AI not answering”. The helper answers from built-in diagnostics, and adds an online AI note when connected.</p>
+    <div class="add-row"><input id="guardQ" type="text" placeholder="What went wrong?" aria-label="Describe your problem"><button id="guardAsk" class="cta small" type="button">Ask</button></div>
+    <div id="guardAnswer" class="guard-answer hidden" aria-live="polite"></div>
+  </div>
+</aside>
+
+<div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
 <div id="tourModal" class="modal hidden" role="dialog" aria-label="Video tour">
   <div class="modal-card">
